@@ -7,6 +7,11 @@ This repository packages upstream HISAT2 2.2.2 as a TAFFISH tool app. It builds
 the upstream `v2.2.2` source release and exposes the default `hisat2` command
 through the versioned `taf-hisat2` wrapper.
 
+Release `2.2.2-r2` is a help-only TAFFISH update. It keeps the upstream
+software, Dockerfile, runtime dependencies, smoke tests, and command behavior
+unchanged from `2.2.2-r1`, and refreshes the terminal `taf-hisat2 --help`
+text.
+
 ## Installation
 
 Install from the public TAFFISH Hub index:
@@ -19,7 +24,7 @@ taf install hisat2
 Install the exact release:
 
 ```sh
-taf install hisat2 2.2.2-r1
+taf install hisat2 2.2.2-r2
 ```
 
 For local testing before the app is published to the public index:
@@ -125,9 +130,9 @@ complete option list.
 ```text
 name: hisat2
 command: taf-hisat2
-version: 2.2.2-r1
+version: 2.2.2-r2
 kind: tool
-image: ghcr.io/taffish/hisat2:2.2.2-r1
+image: ghcr.io/taffish/hisat2:2.2.2-r2
 ```
 
 ## Container
@@ -257,9 +262,9 @@ Useful checks before publishing:
 
 ```sh
 taf check
-docker build -t ghcr.io/taffish/hisat2:2.2.2-r1 -f docker/Dockerfile .
+docker build -t ghcr.io/taffish/hisat2:2.2.2-r2 -f docker/Dockerfile .
 taf build
-TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.2-r1 -- --version
-TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.2-r1 hisat2 --version
+TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.2-r2 -- --version
+TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.2-r2 hisat2 --version
 taf publish --release --dry-run
 ```
