@@ -3,14 +3,25 @@
 TAFFISH wrapper for [HISAT2](https://daehwankimlab.github.io/hisat2/), a fast
 and sensitive aligner for DNA and RNA sequencing reads.
 
-This repository packages upstream HISAT2 2.2.2 as a TAFFISH tool app. It builds
-the upstream `v2.2.2` source release and exposes the default `hisat2` command
+This repository packages upstream HISAT2 2.2.3 as a TAFFISH tool app. It builds
+the upstream `v2.2.3` source release and exposes the default `hisat2` command
 through the versioned `taf-hisat2` wrapper.
 
-Release `2.2.2-r2` is a help-only TAFFISH update. It keeps the upstream
-software, Dockerfile, runtime dependencies, smoke tests, and command behavior
-unchanged from `2.2.2-r1`, and refreshes the terminal `taf-hisat2 --help`
-text.
+Release `2.2.3-r1` follows the upstream release that adds native ARM builds
+through a bundled SSE2NEON compatibility header. The TAFFISH build uses that
+upstream SIMD implementation directly on `linux/arm64`; it retains only a
+small, auditable `mask2iupac` integer portability fix for GCC on Linux ARM.
+
+Package identity:
+
+- name: `hisat2`
+- command: `taf-hisat2`
+- kind: `tool`
+- version: `2.2.3-r1`
+- app license: Apache-2.0
+- image: `ghcr.io/taffish/hisat2:2.2.3-r1`
+- upstream: HISAT2 `v2.2.3`
+- runtime version: `2.2.3`
 
 ## Installation
 
@@ -24,7 +35,7 @@ taf install hisat2
 Install the exact release:
 
 ```sh
-taf install hisat2 2.2.2-r2
+taf install hisat2 2.2.3-r1
 ```
 
 For local testing before the app is published to the public index:
@@ -125,23 +136,58 @@ options are available as upstream implements them. Use `taf-hisat2 hisat2
 --help`, `taf-hisat2 hisat2-build --help`, and the upstream manual for the
 complete option list.
 
-## Package
+## Inputs and Outputs
 
-```text
-name: hisat2
-command: taf-hisat2
-version: 2.2.2-r2
-kind: tool
-image: ghcr.io/taffish/hisat2:2.2.2-r2
-```
+`hisat2-build` accepts one or more reference FASTA files and an index basename.
+It writes the small-index `.ht2` files, or `.ht2l` files when a large index is
+requested, using that basename.
+
+`hisat2` accepts single-end or paired-end FASTQ/FASTA reads. The wrapper also
+supports gzip and bzip2 compressed read inputs. `-S output.sam` writes SAM to a
+named file; without `-S`, upstream HISAT2 writes SAM to standard output. Use
+`-p N` to set the aligner thread count.
+
+Splice-site, exon, SNP/haplotype, simulation, and read-statistics helpers write
+their normal upstream text files or standard output. Keep input and output
+paths inside the TAFFISH-visible working tree or another explicitly mounted
+host path.
 
 ## Container
 
 The container image is built from `docker/Dockerfile`. It starts from
-`debian:12-slim`, downloads the upstream HISAT2 `v2.2.2` source tarball,
-verifies its SHA-256 checksum, applies the Bioconda SIMDe compatibility patch
-for native arm64 builds, compiles HISAT2 from source, and installs the runtime
-files under `/opt/hisat2`.
+`debian:12-slim`, downloads the upstream HISAT2 `v2.2.3` source tarball,
+verifies its SHA-256 checksum, applies the pinned `mask2iupac` portability
+patch and VCF-helper Python 3 fix, compiles HISAT2 from source, strips
+non-runtime debug symbols from native binaries, and installs the runtime files
+under `/opt/hisat2`.
+
+Upstream 2.2.3 vendors SSE2NEON 1.9.1 for native ARM compilation. The upstream
+third-party inventory and the SSE2NEON MIT license notice are preserved under
+`/opt/hisat2/doc/`. The pinned source identity is recorded in
+`/opt/hisat2/doc/TAFFISH-SOURCE.txt`:
+
+```text
+tag: v2.2.3
+commit: 0d244324f98de541bce04d45c75e83bc3522f7f4
+source SHA-256: b53107422e5b44ebea4b20b1a77bb9e240d6b92d654fcd7e6a6ab5d1aae86c45
+portability patch SHA-256: 934f593c062ccf85371f8849561cb33466f954cb50ef75eca6a0d7d4443667ab
+VCF Python 3 patch SHA-256: 31b7f50abef7e2822c8b10c920bb951a0f3a2a54db342c278384439f2f681f64
+```
+
+The local patch is the non-SIMD compilation-fix portion of the previously
+used, commit-pinned Bioconda patch. It changes a table containing a `-1`
+sentinel from `char` to `int` and casts its character return explicitly. This
+avoids GCC's narrowing error where ARM Linux defaults to unsigned `char` while
+leaving HISAT2 behavior unchanged. The complete patch origin is recorded in
+the image provenance file.
+
+The VCF helper already imports `cmp_to_key`, following upstream's Python 3
+migration commit `640d0804cde16be94e4b0ba0c70c77100ff77cc6`, but the
+`--genotype-vcf` branch retained one Python 2-only `sorted(..., cmp=...)`
+call in both `v2.2.3` and the upstream `master` branch. The second local patch
+converts that overlooked call to the same upstream `cmp_to_key` pattern. A
+synthetic genotype VCF smoke exercises this branch and its `samtools faidx`
+external call.
 
 The image includes these user-facing commands and runtimes:
 
@@ -170,6 +216,7 @@ perl
 gzip
 bzip2
 samtools
+curl
 ```
 
 `hisat2`, `hisat2-build`, and `hisat2-inspect` are upstream wrapper scripts.
@@ -187,10 +234,20 @@ It includes `samtools` because the VCF SNP/haplotype helper can call
 downstream SAM/BAM work, using the dedicated `taf-samtools` and `taf-bcftools`
 apps is still the cleaner TAFFISH composition.
 
+The runtime includes `curl` and CA certificates because current
+`scripts/make_*.sh` reference-building recipes download public genome files.
+Those recipes require network access and can consume substantial storage; no
+reference download is performed by ordinary smoke checks.
+
 The upstream example data and index-building scripts are kept under
 `/opt/hisat2/example` and `/opt/hisat2/scripts`. They are useful as references,
-but many of the script examples download large genome resources and are not run
-by the TAFFISH smoke checks.
+but they are not public commands installed into `/usr/local/bin`. Six legacy
+recipes (`make_a_thaliana_tair.sh`, `make_b_taurus_UMD3.sh`,
+`make_canFam2.sh`, `make_e_coli.sh`, `make_mm9.sh`, and `make_rn4.sh`) call the
+separate `bowtie2-build` program. Bowtie 2 is intentionally not duplicated in
+this image; use `taf-bowtie2` for those legacy Bowtie-oriented recipes. The
+developer-only `scripts/sa.py` is likewise an upstream Bowtie 2/Python 2
+diagnostic helper, not part of the supported HISAT2 command surface.
 
 The image is built and validated for:
 
@@ -201,9 +258,9 @@ linux/arm64
 
 ## Boundaries
 
-This app packages the stable HISAT2 `v2.2.2` release from the main upstream
+This app packages the stable HISAT2 `v2.2.3` release from the main upstream
 line. HISAT-3N is documented by upstream, but its commands live on the separate
-`hisat-3n` branch and are not present in the `v2.2.2` release tarball. This app
+`hisat-3n` branch and are not present in the `v2.2.3` release tarball. This app
 therefore does not provide `hisat-3n`, `hisat-3n-build`, or
 `hisat-3n-table`. Those should be packaged separately if TAFFISH Hub needs
 first-class HISAT-3N support.
@@ -224,14 +281,18 @@ The TAFFISH metadata declares a Docker smoke check:
 ```text
 exist: hisat2, hisat2-build, hisat2-inspect, small/large binaries,
        helper scripts, Python, Perl, gzip, bzip2, samtools
-test:  upstream version is 2.2.2
+test:  upstream version is 2.2.3 and source provenance is present
+test:  the pinned Linux ARM portability patch is recorded
+test:  bundled SSE2NEON inventory and MIT license notice are present
 test:  upstream help is available
 test:  runtime interpreters and compression tools are present
-test:  helper script help is available
+test:  helper script help and hisat2-repeat usage are available
+test:  read-statistics runs on a tiny FASTQ
 test:  a tiny reference can be indexed, inspected, and aligned against
 test:  gzip and bzip2 read inputs are accepted
 test:  a tiny large-index path runs
 test:  GTF splice-site and exon helper scripts run
+test:  genotype VCF extraction creates reference/backbone output via samtools
 ```
 
 During TAFFISH Hub indexing, this smoke metadata verifies that the published
@@ -249,12 +310,18 @@ files created by an earlier entry.
 - Project: HISAT2
 - Homepage: <https://daehwankimlab.github.io/hisat2/>
 - Source: <https://github.com/DaehwanKimLab/hisat2>
-- Release: <https://github.com/DaehwanKimLab/hisat2/releases/tag/v2.2.2>
-- Download: <https://github.com/DaehwanKimLab/hisat2/archive/refs/tags/v2.2.2.tar.gz>
-- Upstream license: GPL-3.0-or-later
+- Release: <https://github.com/DaehwanKimLab/hisat2/releases/tag/v2.2.3>
+- Download: <https://github.com/DaehwanKimLab/hisat2/archive/refs/tags/v2.2.3.tar.gz>
+- Source commit: `0d244324f98de541bce04d45c75e83bc3522f7f4`
+- Source SHA-256: `b53107422e5b44ebea4b20b1a77bb9e240d6b92d654fcd7e6a6ab5d1aae86c45`
+- Portability patch SHA-256: `934f593c062ccf85371f8849561cb33466f954cb50ef75eca6a0d7d4443667ab`
+- VCF Python 3 patch SHA-256: `31b7f50abef7e2822c8b10c920bb951a0f3a2a54db342c278384439f2f681f64`
+- Portability patch origin: Bioconda recipes commit
+  `7231b605452eb5c582f779e9f935e93f810c6740`
+- Upstream license: GPL-3.0-or-later; bundled SSE2NEON is MIT licensed
 - Citations:
-  - Kim D, Langmead B, Salzberg SL. HISAT: a fast spliced aligner with low memory requirements. Nature Methods, 2015. DOI: 10.1038/nmeth.3317
-  - Kim D, Paggi JM, Park C, Bennett C, Salzberg SL. Graph-based genome alignment and genotyping with HISAT2 and HISAT-genotype. Nature Biotechnology, 2019. DOI: 10.1038/s41587-019-0201-4
+  - Kim D, Langmead B, Salzberg SL. HISAT: a fast spliced aligner with low memory requirements. Nature Methods, 2015. DOI: 10.1038/nmeth.3317; PMID: 25751142
+  - Kim D, Paggi JM, Park C, Bennett C, Salzberg SL. Graph-based genome alignment and genotyping with HISAT2 and HISAT-genotype. Nature Biotechnology, 2019. DOI: 10.1038/s41587-019-0201-4; PMID: 31375807
 
 ## Maintainer Notes
 
@@ -262,9 +329,9 @@ Useful checks before publishing:
 
 ```sh
 taf check
-docker build -t ghcr.io/taffish/hisat2:2.2.2-r2 -f docker/Dockerfile .
+docker build -t ghcr.io/taffish/hisat2:2.2.3-r1 -f docker/Dockerfile .
 taf build
-TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.2-r2 -- --version
-TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.2-r2 hisat2 --version
+TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.3-r1 -- --version
+TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.3-r1 hisat2 --version
 taf publish --release --dry-run
 ```

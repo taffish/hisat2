@@ -1,4 +1,4 @@
-taf-hisat2 2.2.2-r2
+taf-hisat2 2.2.3-r1
 
 TAFFISH wrapper for HISAT2, a fast and sensitive aligner for DNA and RNA
 sequencing reads.
@@ -36,7 +36,7 @@ Examples:
 Included commands:
   hisat2, hisat2-build, hisat2-inspect, small/large index binaries,
   hisat2-repeat, splice/exon/SNP helper scripts, read statistics, simulation
-  helpers, python, python3, perl, gzip, bzip2, and samtools.
+  helpers, python, python3, perl, gzip, bzip2, samtools, and curl.
 
 Common options:
   -x <idx>                 HISAT2 index basename
@@ -56,13 +56,20 @@ Notes:
   Prebuilt genome indexes are not bundled; build with hisat2-build or mount
   your own index directory. SRA support, HISAT-3N, and HISAT-genotype are not
   included. Use dedicated TAFFISH apps for larger SAM/BAM/VCF workflows.
+  HISAT2 2.2.3 provides upstream-native ARM support through bundled SSE2NEON.
+  Reference-building scripts under /opt/hisat2/scripts may download large data.
+  Legacy recipes that call bowtie2-build require the separate taf-bowtie2 app.
 
 Container:
-  image: ghcr.io/taffish/hisat2:2.2.2-r2
+  image: ghcr.io/taffish/hisat2:2.2.3-r1
   platforms: linux/amd64, linux/arm64
 
 Upstream:
   homepage: https://daehwankimlab.github.io/hisat2/
   source:   https://github.com/DaehwanKimLab/hisat2
-  release:  v2.2.2
-  license:  GPL-3.0-or-later
+  release:  v2.2.3
+  license:  GPL-3.0-or-later; bundled SSE2NEON under MIT
+  citation: PMID 25751142; PMID 31375807
+
+Detailed documentation:
+  https://github.com/taffish/hisat2

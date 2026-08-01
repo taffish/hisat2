@@ -1,0 +1,12 @@
+diff --git a/hisat2_extract_snps_haplotypes_VCF.py b/hisat2_extract_snps_haplotypes_VCF.py
+--- a/hisat2_extract_snps_haplotypes_VCF.py
++++ b/hisat2_extract_snps_haplotypes_VCF.py
+@@ -529,7 +529,7 @@ def main(genome_file,
+ 
+         print("Number of variants in %s is:" % (genotype_vcf), file=sys.stderr)
+         for chr, vars in genotype_var_list.items():
+-            vars = sorted(vars, cmp=compare_vars)
++            vars = sorted(vars, key=cmp_to_key(compare_vars))
+             print("\tChromosome %s: %d variants" % (chr, len(vars)), file=sys.stderr)
+ 
+         for chr, gene_ranges in genotype_ranges.items():

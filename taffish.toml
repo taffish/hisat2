@@ -1,16 +1,10 @@
 [package]
 name = "hisat2"
 kind = "tool"
-version = "2.2.2"
-release = 2
+version = "2.2.3"
+release = 1
 license = "Apache-2.0"
 main = "src/main.taf"
-
-[meta]
-domain = "bio"
-categories = ["genomics", "alignment", "rna-seq", "short-read", "spliced-alignment"]
-keywords = ["hisat2", "rna-seq", "spliced-alignment", "read-alignment", "short-read-alignment", "fastq", "sam", "indexing", "graph-index", "ngs"]
-description = "Fast and sensitive graph-based aligner for DNA and RNA sequencing reads, with HISAT2 index building and inspection utilities."
 
 [repository]
 url = "https://github.com/taffish/hisat2"
@@ -23,25 +17,34 @@ pipe = true
 command_mode = true
 
 [container]
-image = "ghcr.io/taffish/hisat2:2.2.2-r2"
+image = "ghcr.io/taffish/hisat2:2.2.3-r1"
 dockerfile = "docker/Dockerfile"
 build_platforms = "linux/amd64,linux/arm64"
 
+[meta]
+domain = "bio"
+categories = ["genomics", "alignment", "rna-seq", "short-read", "spliced-alignment"]
+keywords = ["hisat2", "rna-seq", "spliced-alignment", "read-alignment", "short-read-alignment", "fastq", "sam", "indexing", "graph-index", "ngs"]
+description = "Fast and sensitive graph-based aligner for DNA and RNA sequencing reads, with HISAT2 index building and inspection utilities."
+
 [upstream]
+name = "HISAT2"
 type = "github"
 repo = "DaehwanKimLab/hisat2"
 homepage = "https://daehwankimlab.github.io/hisat2/"
-release_url = "https://github.com/DaehwanKimLab/hisat2/releases/tag/v2.2.2"
-downloads = "https://github.com/DaehwanKimLab/hisat2/archive/refs/tags/v2.2.2.tar.gz"
-version = "2.2.2"
-license = "GPL-3.0-or-later"
+release_url = "https://github.com/DaehwanKimLab/hisat2/releases/tag/v2.2.3"
+downloads = "https://github.com/DaehwanKimLab/hisat2/archive/refs/tags/v2.2.3.tar.gz"
+version = "2.2.3"
+commit = "0d244324f98de541bce04d45c75e83bc3522f7f4"
+license = "GPL-3.0-or-later; bundled SSE2NEON under MIT"
 citation = "Kim et al. 2015; Kim et al. 2019"
 doi = "10.1038/nmeth.3317; 10.1038/s41587-019-0201-4"
+pmid = "25751142; 31375807"
 watch = "tags"
 strip_prefix = "v"
 
 [smoke]
 backend = "docker"
 timeout = 180
-exist = ["hisat2", "hisat2-build", "hisat2-inspect", "hisat2-align-s", "hisat2-align-l", "hisat2-build-s", "hisat2-build-l", "hisat2-inspect-s", "hisat2-inspect-l", "hisat2-repeat", "hisat2_extract_splice_sites.py", "hisat2_extract_exons.py", "hisat2_extract_snps_haplotypes_UCSC.py", "hisat2_extract_snps_haplotypes_VCF.py", "hisat2_simulate_reads.py", "hisat2_read_statistics.py", "extract_splice_sites.py", "extract_exons.py", "python", "python3", "perl", "gzip", "bzip2", "samtools", "bash"]
-test = ["hisat2 --version 2>&1 | grep -F 'version 2.2.2' >/dev/null", "hisat2-build --version 2>&1 | grep -F 'version 2.2.2' >/dev/null && hisat2-inspect --version 2>&1 | grep -F 'version 2.2.2' >/dev/null", "hisat2 --help 2>&1 | grep -F 'Usage:' >/dev/null && hisat2-build --help 2>&1 | grep -F 'Usage:' >/dev/null && hisat2-inspect --help 2>&1 | grep -F 'Usage:' >/dev/null", "python --version >/dev/null && python3 --version >/dev/null && perl -v >/dev/null && gzip --version >/dev/null && bzip2 --help >/dev/null 2>&1 && samtools --version >/dev/null", "hisat2_extract_splice_sites.py --help | grep -F 'Extract splice junctions' >/dev/null && hisat2_extract_exons.py --help | grep -F 'Extract exons' >/dev/null && hisat2_extract_snps_haplotypes_UCSC.py --help | grep -F 'Extract SNPs and haplotypes' >/dev/null && hisat2_extract_snps_haplotypes_VCF.py --help | grep -F 'Extract SNPs and haplotypes' >/dev/null && hisat2_simulate_reads.py --help | grep -F 'Simulate reads' >/dev/null", "mkdir -p /tmp/taf-hisat2-smoke && cd /tmp/taf-hisat2-smoke && printf '>ref\\nACGTACGTTGCAAGTCGATCGTACGATCGTTAACCGGTTAACCGGTT\\n' > ref.fa && hisat2-build ref.fa ref >/dev/null && printf '@r1\\nTGCAAGTCGATCGTACGATCGTTAACCGGTTA\\n+\\nIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII\\n' > reads.fq && gzip -c reads.fq > reads.fq.gz && bzip2 -c reads.fq > reads.fq.bz2 && hisat2 -x ref -U reads.fq.gz -S gz.sam --quiet --no-spliced-alignment && grep -v '^@' gz.sam | cut -f3 | grep -Fx ref >/dev/null && hisat2 -x ref -U reads.fq.bz2 -S bz2.sam --quiet --no-spliced-alignment && grep -v '^@' bz2.sam | cut -f3 | grep -Fx ref >/dev/null && hisat2-inspect -n ref | grep -Fx ref >/dev/null", "mkdir -p /tmp/taf-hisat2-large-smoke && cd /tmp/taf-hisat2-large-smoke && printf '>ref\\nACGTACGTTGCAAGTCGATCGTACGATCGTTAACCGGTTAACCGGTT\\n' > ref.fa && hisat2-build --large-index ref.fa ref_large >/dev/null && test -s ref_large.1.ht2l && hisat2-inspect --large-index -n ref_large | grep -Fx ref >/dev/null", "mkdir -p /tmp/taf-hisat2-gtf-smoke && cd /tmp/taf-hisat2-gtf-smoke && printf 'chr1\\tsrc\\texon\\t1\\t10\\t.\\t+\\t.\\tgene_id \"g1\"; transcript_id \"t1\";\\nchr1\\tsrc\\texon\\t21\\t30\\t.\\t+\\t.\\tgene_id \"g1\"; transcript_id \"t1\";\\n' > genes.gtf && hisat2_extract_splice_sites.py genes.gtf | grep -F 'chr1' >/dev/null && hisat2_extract_exons.py genes.gtf | grep -F 'chr1' >/dev/null"]
+exist = ["hisat2", "hisat2-build", "hisat2-inspect", "hisat2-align-s", "hisat2-align-l", "hisat2-build-s", "hisat2-build-l", "hisat2-inspect-s", "hisat2-inspect-l", "hisat2-repeat", "hisat2_extract_splice_sites.py", "hisat2_extract_exons.py", "hisat2_extract_snps_haplotypes_UCSC.py", "hisat2_extract_snps_haplotypes_VCF.py", "hisat2_simulate_reads.py", "hisat2_read_statistics.py", "extract_splice_sites.py", "extract_exons.py", "python", "python3", "perl", "gzip", "bzip2", "samtools", "curl", "which", "tar", "awk", "bash"]
+test = ["hisat2 --version 2>&1 | grep -F 'version 2.2.3' >/dev/null && grep -Fx 'upstream_version=2.2.3' /opt/hisat2/doc/TAFFISH-SOURCE.txt >/dev/null && grep -Fx 'upstream_commit=0d244324f98de541bce04d45c75e83bc3522f7f4' /opt/hisat2/doc/TAFFISH-SOURCE.txt >/dev/null && grep -Fx 'portability_patch_sha256=934f593c062ccf85371f8849561cb33466f954cb50ef75eca6a0d7d4443667ab' /opt/hisat2/doc/TAFFISH-SOURCE.txt >/dev/null && grep -Fx 'vcf_python3_patch_sha256=31b7f50abef7e2822c8b10c920bb951a0f3a2a54db342c278384439f2f681f64' /opt/hisat2/doc/TAFFISH-SOURCE.txt >/dev/null && grep -F 'sse2neon.h' /opt/hisat2/doc/THIRD_PARTY.md >/dev/null && grep -F 'MIT License' /opt/hisat2/doc/SSE2NEON-LICENSE.txt >/dev/null", "hisat2-build --version 2>&1 | grep -F 'version 2.2.3' >/dev/null && hisat2-inspect --version 2>&1 | grep -F 'version 2.2.3' >/dev/null", "hisat2 --help 2>&1 | grep -F 'Usage:' >/dev/null && hisat2-build --help 2>&1 | grep -F 'Usage:' >/dev/null && hisat2-inspect --help 2>&1 | grep -F 'Usage:' >/dev/null", "python --version >/dev/null && python3 --version >/dev/null && perl -v >/dev/null && gzip --version >/dev/null && bzip2 --help >/dev/null 2>&1 && samtools --version >/dev/null && curl --version >/dev/null && test -s /etc/ssl/certs/ca-certificates.crt", "hisat2_extract_splice_sites.py --help | grep -F 'Extract splice junctions' >/dev/null && hisat2_extract_exons.py --help | grep -F 'Extract exons' >/dev/null && hisat2_extract_snps_haplotypes_UCSC.py --help | grep -F 'Extract SNPs and haplotypes' >/dev/null && hisat2_extract_snps_haplotypes_VCF.py --help | grep -F 'Extract SNPs and haplotypes' >/dev/null && hisat2_simulate_reads.py --help | grep -F 'Simulate reads' >/dev/null", "{ hisat2-repeat --help 2>&1 || true; } | grep -F 'Usage: hisat2-repeat' >/dev/null", "mkdir -p /tmp/taf-hisat2-read-stats-smoke && cd /tmp/taf-hisat2-read-stats-smoke && printf '@r1\\nACGT\\n+\\nIIII\\n' > reads.fq && hisat2_read_statistics.py reads.fq | grep -Fx '1 4 4 4 4' >/dev/null", "mkdir -p /tmp/taf-hisat2-smoke && cd /tmp/taf-hisat2-smoke && printf '>ref\\nACGTACGTTGCAAGTCGATCGTACGATCGTTAACCGGTTAACCGGTT\\n' > ref.fa && hisat2-build ref.fa ref >/dev/null && printf '@r1\\nTGCAAGTCGATCGTACGATCGTTAACCGGTTA\\n+\\nIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII\\n' > reads.fq && gzip -c reads.fq > reads.fq.gz && bzip2 -c reads.fq > reads.fq.bz2 && hisat2 -x ref -U reads.fq.gz -S gz.sam --quiet --no-spliced-alignment && grep -v '^@' gz.sam | cut -f3 | grep -Fx ref >/dev/null && hisat2 -x ref -U reads.fq.bz2 -S bz2.sam --quiet --no-spliced-alignment && grep -v '^@' bz2.sam | cut -f3 | grep -Fx ref >/dev/null && hisat2-inspect -n ref | grep -Fx ref >/dev/null", "mkdir -p /tmp/taf-hisat2-large-smoke && cd /tmp/taf-hisat2-large-smoke && printf '>ref\\nACGTACGTTGCAAGTCGATCGTACGATCGTTAACCGGTTAACCGGTT\\n' > ref.fa && hisat2-build --large-index ref.fa ref_large >/dev/null && test -s ref_large.1.ht2l && hisat2-inspect --large-index -n ref_large | grep -Fx ref >/dev/null", "mkdir -p /tmp/taf-hisat2-gtf-smoke && cd /tmp/taf-hisat2-gtf-smoke && printf 'chr1\\tsrc\\texon\\t1\\t10\\t.\\t+\\t.\\tgene_id \"g1\"; transcript_id \"t1\";\\nchr1\\tsrc\\texon\\t21\\t30\\t.\\t+\\t.\\tgene_id \"g1\"; transcript_id \"t1\";\\n' > genes.gtf && hisat2_extract_splice_sites.py genes.gtf | grep -F 'chr1' >/dev/null && hisat2_extract_exons.py genes.gtf | grep -F 'chr1' >/dev/null", "mkdir -p /tmp/taf-hisat2-vcf-smoke && cd /tmp/taf-hisat2-vcf-smoke && printf '>chr1\\n' > genome.fa && awk 'BEGIN { for (i = 0; i < 400; i++) printf \"A\"; printf \"\\n\" }' >> genome.fa && printf '##fileformat=VCFv4.2\\n#CHROM\\tPOS\\tID\\tREF\\tALT\\tQUAL\\tFILTER\\tINFO\\nchr1\\t150\\trs1\\tA\\tC\\t.\\tPASS\\tGENE1;CLNSIG=5\\n' > genotype.vcf && hisat2_extract_snps_haplotypes_VCF.py --reference-type chromosome --genotype-vcf genotype.vcf --genotype-gene-list GENE1 --extra-files genome.fa /dev/null out && grep -F 'rs1' out.clnsig >/dev/null && grep -F 'Pathogenic' out.clnsig >/dev/null && grep -F 'GENE1' out.ref >/dev/null && grep -F '>chr1' out_backbone.fa >/dev/null && test -s genome.fa.fai"]
