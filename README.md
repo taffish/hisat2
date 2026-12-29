@@ -1,48 +1,33 @@
-# taf-hisat2
+# HISAT2
 
-TAFFISH wrapper for [HISAT2](https://daehwankimlab.github.io/hisat2/), a fast
-and sensitive aligner for DNA and RNA sequencing reads.
+HISAT2 aligns DNA or RNA sequencing reads to an indexed reference and reports the alignments in SAM format.
 
-This repository packages upstream HISAT2 2.2.3 as a TAFFISH tool app. It builds
-the upstream `v2.2.3` source release and exposes the default `hisat2` command
-through the versioned `taf-hisat2` wrapper.
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-Release `2.2.3-r1` follows the upstream release that adds native ARM builds
-through a bundled SSE2NEON compatibility header. The TAFFISH build uses that
-upstream SIMD implementation directly on `linux/arm64`; it retains only a
-small, auditable `mask2iupac` integer portability fix for GCC on Linux ARM.
+**TAFFISH Tool** · `hisat2` · `2.2.3-r1` · [Upstream](https://daehwankimlab.github.io/hisat2/) · [TAFFISH Hub](https://taffish.github.io/en/apps/hisat2/2.2.3-r1/)
 
-Package identity:
-
-- name: `hisat2`
-- command: `taf-hisat2`
-- kind: `tool`
-- version: `2.2.3-r1`
-- app license: Apache-2.0
-- image: `ghcr.io/taffish/hisat2:2.2.3-r1`
-- upstream: HISAT2 `v2.2.3`
-- runtime version: `2.2.3`
+**[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
 ## Installation
 
-Install from the public TAFFISH Hub index:
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
+
+Container platforms: `linux/amd64`, `linux/arm64`.
 
 ```sh
 taf update
-taf install hisat2
-```
-
-Install the exact release:
-
-```sh
 taf install hisat2 2.2.3-r1
 ```
 
-For local testing before the app is published to the public index:
+## Quick Start
+
+Place the reference FASTA `genome.fa` in a writable directory and reserve `genome` as a new index basename.
 
 ```sh
-taf install --from .
+taf-hisat2-v2.2.3-r1 hisat2-build genome.fa genome
 ```
+
+Look for the index files with the `genome` prefix and `.ht2` extension in the working directory.
 
 ## Usage
 
@@ -136,6 +121,14 @@ options are available as upstream implements them. Use `taf-hisat2 hisat2
 --help`, `taf-hisat2 hisat2-build --help`, and the upstream manual for the
 complete option list.
 
+### TAFFISH help
+
+```sh
+taf-hisat2-v2.2.3-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/hisat2/2.2.3-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
 ## Inputs and Outputs
 
 `hisat2-build` accepts one or more reference FASTA files and an index basename.
@@ -152,7 +145,64 @@ their normal upstream text files or standard output. Keep input and output
 paths inside the TAFFISH-visible working tree or another explicitly mounted
 host path.
 
-## Container
+## Technical Details
+
+Release: [v2.2.3-r1](https://github.com/taffish/hisat2/tree/v2.2.3-r1) · [Package manifest](https://github.com/taffish/hisat2/blob/7f950657c6a5a0ae250c1aef95f3ace3fec40464/taffish.toml) · Image: `ghcr.io/taffish/hisat2:2.2.3-r1`
+
+<details>
+<summary>Package overview</summary>
+
+TAFFISH wrapper for [HISAT2](https://daehwankimlab.github.io/hisat2/), a fast
+and sensitive aligner for DNA and RNA sequencing reads.
+
+This repository packages upstream HISAT2 2.2.3 as a TAFFISH tool app. It builds
+the upstream `v2.2.3` source release and exposes the default `hisat2` command
+through the versioned `taf-hisat2` wrapper.
+
+Release `2.2.3-r1` follows the upstream release that adds native ARM builds
+through a bundled SSE2NEON compatibility header. The TAFFISH build uses that
+upstream SIMD implementation directly on `linux/arm64`; it retains only a
+small, auditable `mask2iupac` integer portability fix for GCC on Linux ARM.
+
+Package identity:
+
+- name: `hisat2`
+- command: `taf-hisat2`
+- kind: `tool`
+- version: `2.2.3-r1`
+- app license: Apache-2.0
+- image: `ghcr.io/taffish/hisat2:2.2.3-r1`
+- upstream: HISAT2 `v2.2.3`
+- runtime version: `2.2.3`
+
+</details>
+
+<details>
+<summary>Installation notes and alternatives</summary>
+
+Install from the public TAFFISH Hub index:
+
+```sh
+taf update
+taf install hisat2
+```
+
+Install the exact release:
+
+```sh
+taf install hisat2 2.2.3-r1
+```
+
+To test a local source checkout instead:
+
+```sh
+taf install --from .
+```
+
+</details>
+
+<details>
+<summary>Container</summary>
 
 The container image is built from `docker/Dockerfile`. It starts from
 `debian:12-slim`, downloads the upstream HISAT2 `v2.2.3` source tarball,
@@ -256,7 +306,10 @@ linux/amd64
 linux/arm64
 ```
 
-## Boundaries
+</details>
+
+<details>
+<summary>Boundaries</summary>
 
 This app packages the stable HISAT2 `v2.2.3` release from the main upstream
 line. HISAT-3N is documented by upstream, but its commands live on the separate
@@ -305,7 +358,31 @@ Each smoke command is self-contained because the public index runs every
 `[smoke].test` entry in a fresh temporary container. No smoke entry depends on
 files created by an earlier entry.
 
-## Upstream
+</details>
+
+<details>
+<summary>Maintainer Notes</summary>
+
+Useful checks before publishing:
+
+```sh
+taf check
+docker build -t ghcr.io/taffish/hisat2:2.2.3-r1 -f docker/Dockerfile .
+taf build
+TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.3-r1 -- --version
+TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.3-r1 hisat2 --version
+taf publish --release --dry-run
+```
+
+</details>
+
+## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: GPL-3.0-or-later; bundled SSE2NEON under MIT.
+
+### Upstream
 
 - Project: HISAT2
 - Homepage: <https://daehwankimlab.github.io/hisat2/>
@@ -323,15 +400,6 @@ files created by an earlier entry.
   - Kim D, Langmead B, Salzberg SL. HISAT: a fast spliced aligner with low memory requirements. Nature Methods, 2015. DOI: 10.1038/nmeth.3317; PMID: 25751142
   - Kim D, Paggi JM, Park C, Bennett C, Salzberg SL. Graph-based genome alignment and genotyping with HISAT2 and HISAT-genotype. Nature Biotechnology, 2019. DOI: 10.1038/s41587-019-0201-4; PMID: 31375807
 
-## Maintainer Notes
+### Citing TAFFISH
 
-Useful checks before publishing:
-
-```sh
-taf check
-docker build -t ghcr.io/taffish/hisat2:2.2.3-r1 -f docker/Dockerfile .
-taf build
-TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.3-r1 -- --version
-TAFFISH_CONTAINER_BACKEND=docker target/taf-hisat2-v2.2.3-r1 hisat2 --version
-taf publish --release --dry-run
-```
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
