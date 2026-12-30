@@ -8,6 +8,16 @@ HISAT2 aligns DNA or RNA sequencing reads to an indexed reference and reports th
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+**HISAT2 2.2.3** includes small and large index binaries. Select a program after the TAFFISH launcher.
+
+- **Alignment and indexes** use `hisat2`, `hisat2-build`, `hisat2-inspect` and `hisat2-repeat`. The image also includes `samtools`.
+- **Annotation helpers** include `hisat2_extract_splice_sites.py`, `hisat2_extract_exons.py`, `extract_splice_sites.py` and `extract_exons.py`.
+- **Variants and reads** are covered by `hisat2_extract_snps_haplotypes_UCSC.py`, `hisat2_extract_snps_haplotypes_VCF.py`, `hisat2_simulate_reads.py` and `hisat2_read_statistics.py`.
+
+Prebuilt genome indexes are separate. Recipes under `/opt/hisat2/scripts` can download large references. Six legacy recipes need the absent `bowtie2-build` program. The developer script `sa.py` depends on Bowtie 2 and Python 2 and cannot run as shipped.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
